@@ -1,6 +1,6 @@
 # Valuation report — 2026-10-15
 
-Fictional client portfolio (20 trades). GBP curve: Bank of England OIS. USD curve: US Treasury par yields as a SOFR OIS **proxy**. FX spot: ECB reference rate. FX vols and dealer marks are **synthetic**.
+Fictional client portfolio (26 trades). GBP curve: Bank of England OIS. USD curve: US Treasury par yields as a SOFR OIS **proxy**. FX spot: ECB reference rate. FX vols, swaption vols and dealer marks are **synthetic**.
 
 ## Summary
 

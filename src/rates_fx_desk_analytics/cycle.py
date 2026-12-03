@@ -132,9 +132,9 @@ def write_markdown(path: Path, mkt: Market, qc_df, curves_df, val_df, ch_df) -> 
     lines = [
         f"# Valuation report — {mkt.asof}",
         "",
-        "Fictional client portfolio (20 trades). GBP curve: Bank of England OIS. "
+        f"Fictional client portfolio ({len(val_df)} trades). GBP curve: Bank of England OIS. "
         "USD curve: US Treasury par yields as a SOFR OIS **proxy**. FX spot: ECB reference rate. "
-        "FX vols and dealer marks are **synthetic**.",
+        "FX vols, swaption vols and dealer marks are **synthetic**.",
         "",
         "## Summary",
         "",

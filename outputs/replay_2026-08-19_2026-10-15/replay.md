@@ -7,7 +7,7 @@ Synthetic book, own model, USD. Each day's P&L on the existing book is predicted
 - Sum of absolute daily P&L: 2,493,124; sum of absolute daily unexplained: 69,224 (2.8%)
 - Largest daily unexplained: 6,549
 - Trade-days over the 1,000 threshold: 68, on 21 of 38 days
-- After the four measured causes, the largest amount left on any flagged trade-day is 205
+- The four causes are a split of each flagged amount (the rates-FX cross is the rest of the FX step), not independent measurements. The largest amount outside the split on any flagged trade-day is 205
 
 ## Flagged trade-days by product and main cause
 

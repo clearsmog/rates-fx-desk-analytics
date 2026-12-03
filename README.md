@@ -22,7 +22,8 @@ clients):
 1. check the market data,
 2. build OIS discount curves,
 3. value the client's trades with its own pricers,
-4. compare those values with an independent QuantLib reference,
+4. compare those values with a second implementation in QuantLib on the same
+   market inputs,
 5. compare them with the counterparties' marks and work every difference above
    tolerance down to a cause,
 6. publish a daily report (markdown and Excel) and a month-end value-change
@@ -104,6 +105,13 @@ Raw downloads are cached under `data/raw/`, so every date reruns offline.
 | Swaptions, XCCY, FX forwards | under 1 cent | — |
 | FX options | 0.016 vol pt of vega | Convention: QuantLib's Garman-Kohlhagen runs rates from today to expiry with no settlement lag; the own pricer runs the forward from spot date to delivery |
 
+Both sides read the same market inputs, so this checks the implementation, not
+the inputs or the choice of model. Two rows check less than the others: the FX
+forward reference is the same covered-interest-parity formula on QuantLib's
+curves, and the FX option reference reads its vol from the own engine's smile,
+so the forward formula and the smile construction are not independently
+checked.
+
 The comparison found one bug in the own engine (coupon dates rolled from the
 adjusted maturity instead of the unadjusted one) and four test trades that
 carried adjusted termination dates, which QuantLib turns into a one-day stub.
@@ -164,8 +172,10 @@ fell 0.15%. Two USD swaps were booked on the day.
   sits in carry. Every swap, forward and cross-currency swap is explained to
   within 1,000 USD. Two USD swaptions are over that threshold (+4,768 and
   −3,653), and rate convexity, measured by applying all the quote moves
-  together, accounts for 98% and 99.8% of those amounts. FX gamma, the
-  rates-FX cross effect and curve basis are measured the same way.
+  together, accounts for 98% and 99.8% of those amounts. FX gamma is measured
+  the same way from the spot move. The rates-FX cross effect is what the FX
+  step leaves after delta and gamma, and curve basis is the difference between
+  the rolled curve and the curve its par quotes rebuild.
 - **Fixings.** For 14 accrual periods (last settled, accruing, or paying
   within five business days) the compounded rate from daily fixings agrees
   with the rate implied by the published index to within 0.001bp. Two periods
@@ -189,11 +199,10 @@ and the model does not carry premium cash.
 | Sum of absolute daily unexplained | 69,224 (2.8%) |
 | Largest daily unexplained | 6,549 (23 Sep: GBP 5y +15bp, USD 5y +16bp, GBP/USD −0.7%) |
 | Trade-days over the 1,000 threshold | 68, on 21 of the 38 days |
-| Largest amount left on a flagged trade-day after the four measured causes | 205 |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/causes-dark.svg">
-  <img src="docs/img/causes-light.svg" alt="Sum of absolute unexplained amounts on the 68 flagged trade-days, by measured cause">
+  <img src="docs/img/causes-light.svg" alt="Sum of absolute unexplained amounts on the 68 flagged trade-days, by cause">
 </picture>
 
 | Product | Main cause | Trade-days | Largest unexplained |
@@ -203,6 +212,12 @@ and the model does not carry premium cash.
 | OIS swaps | Rate convexity | 3 | 2,939 |
 | OIS swaps | Rates-FX cross | 3 | 2,911 |
 | FX forward | Curve basis | 1 | 1,071 |
+
+The four causes are a split of each flagged amount, not four independent
+measurements. Rate convexity and FX gamma are revalued directly; the rates-FX
+cross is defined as the rest of the FX step, so on swaps and forwards the four
+add up to the unexplained amount by construction. Only FX options leave
+anything outside the split, at most 205 USD on a trade-day.
 
 What the investigation found, beyond options being non-linear:
 
@@ -233,7 +248,8 @@ exceptions, ranking and counterparty counts match a pandas recomputation.
 - USD curve is a Treasury proxy, so USD values are illustrative.
 - Smile pillars use the smile-strangle shortcut (σ25 = ATM + BF ± RR/2) and
   forward deltas.
-- Fixings use a zero-day lookback; SONIA swaps commonly use five days.
+- Fixings are compounded with no lookback, as standard OIS compounding does;
+  the five-day lookback of sterling loans is not modelled.
 - The month-end and daily explains flag, rather than model, cash that leaves
   the book.
 - The daily explain is first order: FX gamma and rates-spot cross effects stay

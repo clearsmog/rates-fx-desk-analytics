@@ -128,7 +128,8 @@ def write(start: date, end: date, daily: pd.DataFrame, flagged: pd.DataFrame, no
         f"({gross_unx / gross_pnl:.1%})",
         f"- Largest daily unexplained: {daily['unexplained'].abs().max():,.0f}",
         f"- Trade-days over the {DP.THRESHOLD_USD:,.0f} threshold: {len(flagged)}, on {flagged['date'].nunique()} of {len(daily)} days",
-        f"- After the four measured causes, the largest amount left on any flagged trade-day is "
+        f"- The four causes are a split of each flagged amount (the rates-FX cross is the rest of the FX step), "
+        f"not independent measurements. The largest amount outside the split on any flagged trade-day is "
         f"{flagged['remaining'].abs().max():,.0f}",
         "",
         "## Flagged trade-days by product and main cause",

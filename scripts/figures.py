@@ -32,7 +32,7 @@ CAUSES = {
     "of_which_fx_gamma": "FX gamma",
     "of_which_rates_fx_cross": "Rates-FX cross",
     "of_which_curve_basis": "Curve basis",
-    "remaining": "Left after the four causes",
+    "remaining": "Outside the split",
 }
 
 

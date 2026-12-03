@@ -9,7 +9,7 @@ def test_valuation_dates_skip_holidays():
     assert date(2026, 9, 7) not in days  # US Labor Day: no Treasury curve
 
 
-def test_measured_causes_close_the_flagged_amounts():
+def test_cause_split_closes_the_flagged_amounts():
     # 22 and 23 Sep 2026: the largest moves in the window (GBP 5y +15bp, USD +16bp, GBP/USD -0.7%)
     daily, flagged, notes = RP.run(date(2026, 9, 21), date(2026, 9, 23))
     assert len(daily) == 2 and not notes
