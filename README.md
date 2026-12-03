@@ -240,9 +240,10 @@ shows the method on real rate and FX moves; it is not a P&L record.
 
 Import `vba/ChallengeLog.bas` into `valuation_report.xlsx` (Developer →
 Visual Basic → File → Import File), save as `.xlsm`, run `BuildExceptionLog`. `BuildExceptionLogQuiet` does the same without message boxes, for scripted
-runs. Verified 2026-10-16 in Excel for Mac 16.114 (run through AppleScript):
-`outputs/2026-10-15/valuation_report.xlsm` holds the result, and its 15
-exceptions, ranking and counterparty counts match a pandas recomputation.
+runs. Last run 2026-12-03 in Excel for Mac 16.115 (through AppleScript), on
+the current valuation run: `outputs/2026-10-15/valuation_report.xlsm` holds the
+result, and its 15 exceptions, ranking and counterparty counts match a pandas
+recomputation. The `raised` column is the date of that run.
 
 ## Limits
 
