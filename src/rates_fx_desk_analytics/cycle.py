@@ -40,7 +40,7 @@ def run_qc(mkt: Market) -> pd.DataFrame:
     for name, cal in (("SONIA", "GBP"), ("SOFR", "USD")):
         s = mkt.fixings[name]
         s = s[(s.index >= lookback) & (s.index < asof)]
-        ex += qc.check_missing(s, name, lookback, asof - timedelta(days=1), cal)
+        ex += qc.check_missing(s, name, lookback, asof, cal)  # end is exclusive
         ex += qc.check_stale(s, name, stale_days=5)
         ex += qc.check_jumps(s, name, threshold=10.0, unit="bp")
     fx = D.ecb_fx(date(2026, 6, 1), date(2026, 10, 16))["GBPUSD"]

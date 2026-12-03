@@ -35,7 +35,7 @@ and FX spot are real public data (sources below).
 
 ```
 uv sync
-uv run pytest                                                   # 35 tests, offline
+uv run pytest                                                   # 36 tests, offline
 uv run python -m rates_fx_desk_analytics.desk 2026-10-15 --prior 2026-10-14
 # -> outputs/2026-10-15/desk_report.md and .xlsx
 uv run python -m rates_fx_desk_analytics.replay 2026-08-19 2026-10-15

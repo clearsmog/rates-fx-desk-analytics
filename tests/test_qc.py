@@ -31,3 +31,16 @@ def test_inverted_discount_curve_fails():
     t = np.array([1.0, 2.0, 3.0])
     out = qc.check_zero_curve(t, np.array([4.0, 4.0, 1.0]), "src", date(2026, 10, 15))
     assert any(e.severity == "FAIL" for e in out)
+
+
+def test_missing_most_recent_fixing_is_flagged(mkt):
+    from dataclasses import replace
+
+    from rates_fx_desk_analytics.cycle import run_qc
+
+    last = date(2026, 10, 14)  # the business day before the valuation date
+    cut = replace(mkt, fixings={**mkt.fixings, "SONIA": mkt.fixings["SONIA"].drop(last)})
+    out = run_qc(cut)
+    hit = out[(out["check"] == "missing") & (out["field"] == "SONIA")]
+    assert list(hit["obs_date"]) == [last]
+    assert run_qc(mkt).query("check == 'missing'").empty
