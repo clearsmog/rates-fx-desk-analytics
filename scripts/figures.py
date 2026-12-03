@@ -28,10 +28,10 @@ THEMES = {
     "dark": dict(bg="#0d1117", text="#f5f5f7", muted="#a1a1a6", grid="#30363d", main="#2f8cf0", ref="#8e8e93"),
 }
 CAUSES = {
-    "of_which_rate_convexity": "Rate convexity",
+    "of_which_rate_convexity": "Rate gamma and convexity",
     "of_which_fx_gamma": "FX gamma",
     "of_which_rates_fx_cross": "Rates-FX cross",
-    "of_which_curve_basis": "Curve basis",
+    "of_which_curve_basis": "Re-bootstrap difference",
     "remaining": "Outside the split",
 }
 
@@ -66,6 +66,7 @@ def ladder_figure(ladder: pd.DataFrame, theme: str):
         ax.axhline(0, color=t["muted"], linewidth=0.8)
         ax.set_xticks(list(x), d["tenor"])
         ax.yaxis.set_major_formatter(k)
+        ax.margins(y=0.14)  # room above and below the longest bars for the legend and labels
         style(ax, t)
         ax.set_title(f"{ccy} delta, USD per +1bp on each par quote" + (" (Treasury proxy)" if ccy == "USD" else ""),
                      color=t["text"], fontsize=11, loc="left", pad=10)

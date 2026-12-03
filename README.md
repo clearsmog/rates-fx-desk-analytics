@@ -4,7 +4,7 @@ Valuation, risk and P&L for a book of GBP and USD rates and GBP/USD FX
 derivatives. Two runs share the same curves and pricers.
 
 **Desk run** (the trading desk's daily checks): a delta ladder by par quote
-and vega by expiry, each against the prior close; the day's P&L predicted from
+against the prior close, and vega by expiry; the day's P&L predicted from
 that risk and compared with full revaluation; and a fixings and coupon check
 against the published SONIA and SOFR compounded indices. Replayed over 38
 business days. See [Desk report](#desk-report-14-to-15-oct-2026-real-market-moves)
@@ -35,7 +35,7 @@ and FX spot are real public data (sources below).
 
 ```
 uv sync
-uv run pytest                                                   # 37 tests, offline
+uv run pytest                                                   # 38 tests, offline
 uv run python -m rates_fx_desk_analytics.desk 2026-10-15 --prior 2026-10-14
 # -> outputs/2026-10-15/desk_report.md and .xlsx
 uv run python -m rates_fx_desk_analytics.replay 2026-08-19 2026-10-15
@@ -88,8 +88,8 @@ Raw downloads are cached under `data/raw/`, so every date reruns offline.
 | `challenge.py` | Tolerance per product, then attribution of each gap |
 | `cycle.py` | The daily run and report writers |
 | `monthend.py` | Month-end explain: carry, GBP rates, USD rates, FX spot, vols, new trades |
-| `risk.py` | Delta ladder (each par quote +1bp, curve bootstrapped again), vega by expiry and tenor, FX delta, change against the prior close |
-| `dailypnl.py` | Daily P&L: predicted from the prior close's risk against full revaluation, unexplained by trade, rate convexity measured |
+| `risk.py` | Delta ladder (each par quote +1bp, curve bootstrapped again) and FX delta, each with the change against the prior close; vega by expiry and tenor |
+| `dailypnl.py` | Daily P&L: predicted from the prior close's risk against full revaluation, unexplained by trade, rate gamma and convexity measured |
 | `fixings.py` | Compounded rate per accrual period against the published index, filled fixings, settled coupon amounts |
 | `desk.py` | The desk run and its report writers |
 | `replay.py` | The desk run over every valuation date in a window; flagged trade-days with their measured causes |
@@ -147,7 +147,9 @@ moves 3–7k between them: the cross effect.
 ## Desk report (14 to 15 Oct 2026, real market moves)
 
 GBP par quotes fell by up to 5bp and USD (proxy) by up to 9bp, and GBP/USD
-fell 0.15%. Two USD swaps were booked on the day.
+fell 0.15%. Two USD swaps were booked on the day with fixed rates 2bp and 8bp
+away from the model's par rate. The synthetic book is not struck at market,
+so each new trade starts with a value of its own: −13,256 and −93,948 here.
 
 | Line (USD) | Predicted from risk | Revalued | Unexplained |
 |---|---|---|---|
@@ -171,27 +173,27 @@ fell 0.15%. Two USD swaps were booked on the day.
 - **P&L.** The risk is taken on the prior close rolled one day, so roll-down
   sits in carry. Every swap, forward and cross-currency swap is explained to
   within 1,000 USD. Two USD swaptions are over that threshold (+4,768 and
-  −3,653), and rate convexity, measured by applying all the quote moves
+  −3,653), and their rate gamma, measured by applying all the quote moves
   together, accounts for 98% and 99.8% of those amounts. FX gamma is measured
   the same way from the spot move. The rates-FX cross effect is what the FX
-  step leaves after delta and gamma, and curve basis is the difference between
-  the rolled curve and the curve its par quotes rebuild.
+  step leaves after delta and gamma, and the re-bootstrap difference is the
+  gap between the rolled curve and the curve its par quotes rebuild.
 - **Fixings.** For 14 accrual periods (last settled, accruing, or paying
   within five business days) the compounded rate from daily fixings agrees
   with the rate implied by the published index to within 0.001bp. Two periods
   span Good Friday, when no SOFR is published and the previous rate is
   carried. Settled coupons are computed from the trade terms.
 
-"Reset" here means the overnight fixings that set each coupon; reset-risk
-compression runs are not modelled.
-
 ## Replay (38 business days, 20 Aug to 15 Oct 2026)
 
 The same run for every pair of consecutive valuation dates from 19 August to
 15 October 2026 (UK and US holidays drop out, as one of the curves is
 missing). The window holds no coupons, deliveries or expiries, so no cash
-leaves the book. New trades' day-one value is left out: it is mostly premium,
-and the model does not carry premium cash.
+leaves the book. New trades' day-one value is left out. For the two swaptions
+it is premium (1,758,620 and −134,369), and the model does not carry premium
+cash. The FX forward and the five swaps were booked away from the model's
+forward and par rates, so they start with a value as well (386,824, and a net
+−42,967 across the swaps) with no cash flow behind it.
 
 | Measure (USD, existing book) | Value |
 |---|---|
@@ -207,14 +209,14 @@ and the model does not carry premium cash.
 
 | Product | Main cause | Trade-days | Largest unexplained |
 |---|---|---|---|
-| Swaptions | Rate convexity | 36 | 8,477 |
+| Swaptions | Rate gamma | 36 | 8,477 |
 | FX options | FX gamma | 25 | 3,388 |
 | OIS swaps | Rate convexity | 3 | 2,939 |
 | OIS swaps | Rates-FX cross | 3 | 2,911 |
-| FX forward | Curve basis | 1 | 1,071 |
+| FX forward | Re-bootstrap difference | 1 | 1,071 |
 
 The four causes are a split of each flagged amount, not four independent
-measurements. Rate convexity and FX gamma are revalued directly; the rates-FX
+measurements. Rate gamma (convexity, on a swap) and FX gamma are revalued directly; the rates-FX
 cross is defined as the rest of the FX step, so on swaps and forwards the four
 add up to the unexplained amount by construction. Only FX options leave
 anything outside the split, at most 205 USD on a trade-day.
@@ -245,7 +247,9 @@ exceptions, ranking and counterparty counts match a pandas recomputation.
 
 - Single-curve OIS discounting; no CSA currency choice and no cross-currency
   basis curve, so XCCY values come from spread, rates and spot only.
-- USD curve is a Treasury proxy, so USD values are illustrative.
+- USD curve is a Treasury proxy, so USD values are illustrative. Treasury par
+  yields are read as SOFR OIS par rates as they stand: no swap spread, and a
+  semi-annual bond yield goes into an annual-pay ACT/360 swap unchanged.
 - Smile pillars use the smile-strangle shortcut (σ25 = ATM + BF ± RR/2) and
   forward deltas.
 - Fixings are compounded with no lookback, as standard OIS compounding does;

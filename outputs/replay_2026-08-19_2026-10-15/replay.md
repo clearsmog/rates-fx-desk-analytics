@@ -1,6 +1,6 @@
 # Desk replay — 2026-08-20 to 2026-10-15 (38 business days)
 
-Synthetic book, own model, USD. Each day's P&L on the existing book is predicted from the prior close's risk and compared with full revaluation. New trades' day-one value is left out of both (premium cash is not modelled). GBP curve: Bank of England OIS. USD curve: US Treasury par yields as a SOFR OIS **proxy**. Vols are **synthetic** and static.
+Synthetic book, own model, USD. Each day's P&L on the existing book is predicted from the prior close's risk and compared with full revaluation. New trades' day-one value is left out of both: it is swaption premium or the value of a rate struck away from the market, and the model carries no cash for either. GBP curve: Bank of England OIS. USD curve: US Treasury par yields as a SOFR OIS **proxy**. Vols are **synthetic** and static.
 
 ## Summary
 
