@@ -152,6 +152,7 @@ def build_market(
     fixings_end: date = date(2026, 10, 16),
 ) -> Market:
     """Load the snapshot for ``asof`` and build the curves."""
+    D.require_market_date(asof)
     boe = D.boe_curve_row(asof)
     gbp_ref = C.from_zero_rates(asof, "GBP", boe.index.values, boe.values, "BoE OIS")
     gbp = C.bootstrap(asof, "GBP", C.par_quotes(gbp_ref), "GBP SONIA OIS")

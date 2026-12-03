@@ -29,11 +29,12 @@ from .trades import load_portfolio
 
 
 def valuation_dates(start: date, end: date) -> list[date]:
+    D.require_market_date(end)
     boe = set(D.boe_ois_archive().dropna(how="all").index) | set(
         D.boe_ois_curve(end.strftime("%Y-%m")).dropna(how="all").index
     )
     ust = set(D.treasury_par(end.year).dropna(how="all").index)
-    fx = set(D.ecb_fx(date(2026, 6, 1), date(2026, 10, 16)).dropna().index)
+    fx = set(D.ecb_fx(*D.FX_WINDOW).dropna().index)
     return sorted(d for d in boe & ust & fx if start <= d <= end)
 
 

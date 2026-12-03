@@ -43,7 +43,7 @@ def run_qc(mkt: Market) -> pd.DataFrame:
         ex += qc.check_missing(s, name, lookback, asof, cal)  # end is exclusive
         ex += qc.check_stale(s, name, stale_days=5)
         ex += qc.check_jumps(s, name, threshold=10.0, unit="bp")
-    fx = D.ecb_fx(date(2026, 6, 1), date(2026, 10, 16))["GBPUSD"]
+    fx = D.ecb_fx(*D.FX_WINDOW)["GBPUSD"]
     ex += qc.check_jumps(fx[fx.index <= asof], "ECB", threshold=1.5, unit="pct")
     ust = D.treasury_par(asof.year)
     ust = ust[(ust.index >= lookback) & (ust.index <= asof)]

@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import zipfile
 from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
 
 import openpyxl
@@ -225,6 +226,28 @@ def boe_ois_archive(refresh: bool = False) -> pd.DataFrame:
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path)
     return out
+
+
+FX_WINDOW = (date(2026, 6, 1), date(2026, 10, 16))  # the cached ECB download
+
+
+@lru_cache(maxsize=1)
+def last_market_date() -> date:
+    """The last date the cached snapshot has a BoE curve, a Treasury curve
+    and an ECB spot rate for. Reads the cache only."""
+    month = max(p.stem.removeprefix("ois_") for p in (RAW / "boe").glob("ois_????-??.zip"))
+    boe = set(boe_ois_curve(month).dropna(how="all").index)
+    ust = set(treasury_par(int(month[:4])).dropna(how="all").index)
+    fx = set(ecb_fx(*FX_WINDOW).dropna().index)
+    return max(boe & ust & fx)
+
+
+def require_market_date(asof: date) -> None:
+    last = last_market_date()
+    if asof > last:
+        raise ValueError(
+            f"no market data for {asof}: the cached snapshot in data/raw ends on {last}"
+        )
 
 
 def boe_curve_row(asof: date) -> pd.Series:
