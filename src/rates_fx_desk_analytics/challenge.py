@@ -2,7 +2,8 @@
 difference above tolerance down to a cause.
 
 The attribution replays the usual reasons a dealer's mark differs, one at a
-time, and keeps the first that brings the two values within tolerance:
+time, and keeps the one that fits closest, provided it closes at least 90% of
+the gap and leaves the two values within tolerance:
 
 Tested by repricing (the cause is confirmed if it closes the gap):
     PRIOR_DAY, DAY_COUNT, INTERPOLATION, DIRECTION, NOTIONAL

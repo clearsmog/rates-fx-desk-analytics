@@ -52,10 +52,10 @@ def value_usd(t: Trade, mkt: Market) -> float:
 def cash_events(t: Trade, t0: date, t1: date) -> list[str]:
     """Payments or expiries in (t0, t1]; the explain does not model cash
     leaving the book, so any event is reported rather than silently lost."""
+    from .curves import CONVENTIONS
+
     events = []
     if isinstance(t, OISSwap):
-        from .curves import CONVENTIONS
-
         c = CONVENTIONS[t.ccy]
         events = [
             f"coupon {p.end}"
@@ -63,9 +63,11 @@ def cash_events(t: Trade, t0: date, t1: date) -> list[str]:
             if t0 < p.end <= t1
         ]
     elif isinstance(t, XCCYSwap):
+        # each leg pays on its own calendar, as in pricing.price_xccy
         events = [
-            f"coupon {p.end}"
-            for p in schedule(t.start, t.end, XCCY_FREQ, "GBP+USD")
+            f"{ccy} coupon {p.end}"
+            for ccy in ("GBP", "USD")
+            for p in schedule(t.start, t.end, XCCY_FREQ, CONVENTIONS[ccy]["cal"])
             if t0 < p.end <= t1
         ]
     elif isinstance(t, FXForward) and t0 < t.delivery <= t1:
