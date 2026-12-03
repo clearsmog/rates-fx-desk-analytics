@@ -49,3 +49,30 @@ def test_forward_start_xccy_without_spread_is_worth_zero(mkt):
     t = XCCYSwap("X", "B", 1e7, 1.4e7, 0.0, True, date(2027, 1, 19), date(2032, 1, 19))
     assert abs(P.price(t, mkt)) < 1e-6
     assert abs(P.price(replace(t, notional_usd=9e6), mkt)) < 1e-6  # whatever the notionals
+
+
+def test_new_trades_are_struck_at_the_model_rate_on_their_trade_date(trades):
+    from rates_fx_desk_analytics.market import build_market
+
+    # swaps booked at the model par rate rounded to 0.1bp, the forward at the
+    # model forward rounded to 4 decimals: day-one value is the rounding only
+    booked = {
+        "NBM-IRS-003": date(2026, 10, 13),
+        "NBM-IRS-004": date(2026, 10, 13),
+        "NBM-IRS-005": date(2026, 10, 14),
+        "NBM-IRS-008": date(2026, 10, 15),
+        "NBM-IRS-009": date(2026, 10, 15),
+        "NBM-FXF-005": date(2026, 9, 10),
+    }
+    for t in trades:
+        if t.trade_id not in booked:
+            continue
+        m = build_market(booked[t.trade_id])
+        value = P.price(t, m)
+        if isinstance(t, OISSwap):
+            _, par, _ = P.forward_swap(m, t.ccy, t.start, t.end)
+            assert abs(t.fixed_rate - par) <= 0.5e-5 + 1e-12, t.trade_id
+            assert abs(value) <= 0.05 * abs(P.sensitivities(t, m)[f"pv01_{t.ccy}"]) * 1.02, t.trade_id
+        else:
+            assert abs(t.strike - P.fx_forward_rate(m, t.pair, t.delivery)) <= 0.5e-4, t.trade_id
+            assert abs(value) <= 0.5e-4 * t.notional, t.trade_id

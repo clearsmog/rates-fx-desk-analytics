@@ -40,8 +40,8 @@ PLANTED: dict[str, tuple[str, float]] = {
     "NBM-IRS-006": ("INTERPOLATION", 0.0),  # forward start, off-pillar dates
     "NBM-IRS-007": ("PRIOR_DAY", 0.0),
     "NBM-IRS-008": ("NONE", 0.0),
-    "NBM-IRS-009": ("DIRECTION", 0.0),
-    "NBM-IRS-010": ("NONE", 0.0),
+    "NBM-IRS-009": ("NONE", 0.0),  # booked at par on the sample date: worth nothing either way round
+    "NBM-IRS-010": ("DIRECTION", 0.0),
     "NBM-FXF-001": ("NONE", 0.0),
     "NBM-FXF-002": ("SPOT_SNAPSHOT", 0.25),  # % spot difference
     "NBM-FXF-003": ("NONE", 0.0),

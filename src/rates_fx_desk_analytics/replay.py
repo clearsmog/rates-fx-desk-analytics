@@ -59,8 +59,9 @@ def run(start: date, end: date) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
                 "gbpusd_move_pct": mv["GBPUSD", "spot"] / 100,
                 "carry": s.loc["carry (revalued)", "revalued"],
                 "new_trades": s.loc["new trades (day-one value)", "revalued"],
-                # existing book only: a new trade's day-one value is premium
-                # or an off-market rate, and the model carries no cash for either
+                # existing book only: a new swaption's day-one value is premium,
+                # whose cash the model does not carry (swaps and forwards are
+                # booked at the model rate, so theirs is rounding)
                 "predicted_from_risk": s.loc["total", "predicted_from_risk"] - s.loc["new trades (day-one value)", "revalued"],
                 "revalued": s.loc["total", "revalued"] - s.loc["new trades (day-one value)", "revalued"],
                 "unexplained": s.loc["total", "unexplained"],
@@ -119,8 +120,9 @@ def write(start: date, end: date, daily: pd.DataFrame, flagged: pd.DataFrame, no
         f"# Desk replay — {daily['date'].iloc[0]} to {daily['date'].iloc[-1]} ({len(daily)} business days)",
         "",
         "Synthetic book, own model, USD. Each day's P&L on the existing book is predicted from the prior close's risk "
-        "and compared with full revaluation. New trades' day-one value is left out of both: it is swaption premium "
-        "or the value of a rate struck away from the market, and the model carries no cash for either. GBP curve: Bank of England OIS. USD curve: US Treasury par yields as a SOFR OIS **proxy**. "
+        "and compared with full revaluation. New trades' day-one value is left out of both: for a swaption it is "
+        "premium, whose cash the model does not carry; swaps and forwards are booked at the model rate, so theirs "
+        "is rounding. GBP curve: Bank of England OIS. USD curve: US Treasury par yields as a SOFR OIS **proxy**. "
         "Vols are **synthetic** and static.",
         "",
         "## Summary",

@@ -4,7 +4,7 @@ Fictional client portfolio (26 trades). GBP curve: Bank of England OIS. USD curv
 
 ## Summary
 
-- Portfolio PV (USD, own model): 5,390,430
+- Portfolio PV (USD, own model): 5,044,634
 - QuantLib reference: 26/26 trades within tolerance
 - Market-data QC exceptions: 5 (0 FAIL)
 - Price challenges: EXPLAINED 9, LIKELY 6, WITHIN_TOLERANCE 11
@@ -42,19 +42,19 @@ Fictional client portfolio (26 trades). GBP curve: Bank of England OIS. USD curv
 |---|---|---|---|---|---|---|---|---|
 | NBM-IRS-001 | OIS | Bank A | GBP | 952,194 | 952,194 | 0 | 0 | OK |
 | NBM-IRS-002 | OIS | Bank B | GBP | -385,085 | -385,085 | -0 | -0 | OK |
-| NBM-IRS-003 | OIS | Bank C | GBP | 4,464 | 4,464 | 0 | 0 | OK |
-| NBM-IRS-004 | OIS | Bank A | GBP | 7,559 | 7,559 | -0 | -0 | OK |
-| NBM-IRS-005 | OIS | Bank D | GBP | 2,751 | 2,751 | 0 | 0 | OK |
+| NBM-IRS-003 | OIS | Bank C | GBP | -51,742 | -51,742 | 0 | 0 | OK |
+| NBM-IRS-004 | OIS | Bank A | GBP | 61,636 | 61,636 | -0 | -0 | OK |
+| NBM-IRS-005 | OIS | Bank D | GBP | -43,924 | -43,924 | 0 | 0 | OK |
 | NBM-IRS-006 | OIS | Bank B | GBP | -288,733 | -288,733 | -0 | -0 | OK |
 | NBM-IRS-007 | OIS | Bank C | USD | 1,680,096 | 1,680,096 | -0 | -0 | OK |
-| NBM-IRS-008 | OIS | Bank E | USD | -13,256 | -13,256 | -0 | -0 | OK |
-| NBM-IRS-009 | OIS | Bank D | USD | -93,948 | -93,948 | -0 | -0 | OK |
+| NBM-IRS-008 | OIS | Bank E | USD | -0 | 0 | -0 | -0 | OK |
+| NBM-IRS-009 | OIS | Bank D | USD | 0 | 0 | -0 | -0 | OK |
 | NBM-IRS-010 | OIS | Bank A | USD | -256,602 | -256,601 | -1 | -0 | OK |
 | NBM-FXF-001 | FXFWD | Bank B | USD | 100,606 | 100,606 | 0 | 0 | OK |
 | NBM-FXF-002 | FXFWD | Bank C | USD | 301,433 | 301,433 | -0 | -0 | OK |
 | NBM-FXF-003 | FXFWD | Bank E | USD | 530,457 | 530,457 | -0 | -0 | OK |
 | NBM-FXF-004 | FXFWD | Bank A | USD | 150,381 | 150,381 | 0 | 0 | OK |
-| NBM-FXF-005 | FXFWD | Bank D | USD | 63,988 | 63,988 | -0 | -0 | OK |
+| NBM-FXF-005 | FXFWD | Bank D | USD | -324,365 | -324,365 | -0 | -0 | OK |
 | NBM-FXO-001 | FXOPT | Bank B | USD | 119,978 | 120,226 | -248 | -0 | OK |
 | NBM-FXO-002 | FXOPT | Bank C | USD | 129,899 | 129,841 | 58 | 0 | OK |
 | NBM-FXO-003 | FXOPT | Bank E | USD | -150,927 | -151,340 | 413 | 0 | OK |
@@ -73,19 +73,19 @@ Fictional client portfolio (26 trades). GBP curve: Bank of England OIS. USD curv
 |---|---|---|---|---|---|---|---|---|---|---|
 | NBM-IRS-001 | Bank A | GBP | 952,194 | 847,658 | -104,536 | 3,999 | EXPLAINED | DAY_COUNT | matches a fixed leg accrued ACT/360 | Confirm fixed-leg day count against the confirmation; ask the dealer to correct its booking |
 | NBM-IRS-002 | Bank B | GBP | -385,085 | -385,018 | 68 | 1,355 | WITHIN_TOLERANCE |  |  |  |
-| NBM-IRS-003 | Bank C | GBP | 4,464 | 446 | -4,017 | 1,960 | EXPLAINED | NOTIONAL | matches a notional of 4,000,000 (booked 40,000,000) | Booking break: confirm notional against the confirmation; escalate to operations |
-| NBM-IRS-004 | Bank A | GBP | 7,559 | 7,921 | 363 | 2,282 | WITHIN_TOLERANCE |  |  |  |
-| NBM-IRS-005 | Bank D | GBP | 2,751 | -3,335 | -6,085 | 3,043 | LIKELY | BID_SIDE | value too small to test direction/notional: check the confirmation. gap = 0.50bp of PV01 against us | Ask whether the mark is mid or bid/offer; request a mid mark |
+| NBM-IRS-003 | Bank C | GBP | -51,742 | -5,174 | 46,567 | 1,962 | EXPLAINED | NOTIONAL | matches a notional of 4,000,000 (booked 40,000,000) | Booking break: confirm notional against the confirmation; escalate to operations |
+| NBM-IRS-004 | Bank A | GBP | 61,636 | 61,999 | 363 | 2,286 | WITHIN_TOLERANCE |  |  |  |
+| NBM-IRS-005 | Bank D | GBP | -43,924 | -50,021 | -6,097 | 3,049 | LIKELY | BID_SIDE | gap = 0.50bp of PV01 against us | Ask whether the mark is mid or bid/offer; request a mid mark |
 | NBM-IRS-006 | Bank B | GBP | -288,733 | -279,999 | 8,734 | 3,325 | EXPLAINED | INTERPOLATION | matches a curve read off the BoE zero curve | Methodology difference (curve interpolation); document, no booking change |
 | NBM-IRS-007 | Bank C | USD | 1,680,096 | 1,837,214 | 157,118 | 5,031 | EXPLAINED | PRIOR_DAY | matches a mark off 2026-10-14 curves and spot | Ask the dealer for the curve/spot snapshot date; re-request today's mark |
-| NBM-IRS-008 | Bank E | USD | -13,256 | -13,067 | 189 | 1,710 | WITHIN_TOLERANCE |  |  |  |
-| NBM-IRS-009 | Bank D | USD | -93,948 | 93,948 | 187,897 | 3,039 | EXPLAINED | DIRECTION | matches the opposite direction | Booking break: confirm direction against the confirmation; escalate to operations |
-| NBM-IRS-010 | Bank A | USD | -256,602 | -256,875 | -273 | 2,488 | WITHIN_TOLERANCE |  |  |  |
+| NBM-IRS-008 | Bank E | USD | -0 | 189 | 189 | 1,711 | WITHIN_TOLERANCE |  |  |  |
+| NBM-IRS-009 | Bank D | USD | 0 | -333 | -333 | 3,030 | WITHIN_TOLERANCE |  |  |  |
+| NBM-IRS-010 | Bank A | USD | -256,602 | 256,602 | 513,203 | 2,488 | EXPLAINED | DIRECTION | matches the opposite direction | Booking break: confirm direction against the confirmation; escalate to operations |
 | NBM-FXF-001 | Bank B | USD | 100,606 | 100,580 | -26 | 2,640 | WITHIN_TOLERANCE |  |  |  |
 | NBM-FXF-002 | Bank C | USD | 301,433 | 219,505 | -81,928 | 6,554 | LIKELY | SPOT_SNAPSHOT | gap equals spot +0.250% from ours | Ask for the spot fixing time used; align snapshot times |
 | NBM-FXF-003 | Bank E | USD | 530,457 | 530,529 | 73 | 3,891 | WITHIN_TOLERANCE |  |  |  |
 | NBM-FXF-004 | Bank A | USD | 150,381 | 132,389 | -17,992 | 2,027 | EXPLAINED | PRIOR_DAY | matches a mark off 2026-10-14 curves and spot | Ask the dealer for the curve/spot snapshot date; re-request today's mark |
-| NBM-FXF-005 | Bank D | USD | 63,988 | 63,910 | -78 | 3,158 | WITHIN_TOLERANCE |  |  |  |
+| NBM-FXF-005 | Bank D | USD | -324,365 | -324,443 | -78 | 3,158 | WITHIN_TOLERANCE |  |  |  |
 | NBM-FXO-001 | Bank B | USD | 119,978 | 120,486 | 509 | 3,959 | WITHIN_TOLERANCE |  |  |  |
 | NBM-FXO-002 | Bank C | USD | 129,899 | 182,480 | 52,581 | 8,590 | LIKELY | VOL | dealer vol about +1.53 pts from ours | Request the dealer's vol for this expiry/strike and compare with our surface |
 | NBM-FXO-003 | Bank E | USD | -150,927 | -168,664 | -17,737 | 11,086 | LIKELY | BID_SIDE | gap = 0.40 vol pts against us (bid/offer side) | Ask whether the mark is mid or bid/offer; request a mid mark |

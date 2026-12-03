@@ -159,7 +159,7 @@ def web_data(sheets: dict[str, pd.DataFrame], daily: pd.DataFrame, flagged: pd.D
         "ladder": out_ladder,
         "ladderCheck": sheets["LadderCheck"].round(1).to_dict("records"),
         "vega": sheets["Vega"].fillna("").round(0).to_dict("records"),
-        "pnlSummary": sheets["PnLSummary"].round(0).to_dict("records"),
+        "pnlSummary": sheets["PnLSummary"].round(0).replace(-0.0, 0.0).to_dict("records"),
         "fixings": [
             {**r, "period_start": str(r["period_start"])[:10], "period_end": str(r["period_end"])[:10]}
             for r in fix[["trade_id", "index", "period_start", "period_end", "status", "compounded_rate_pct",

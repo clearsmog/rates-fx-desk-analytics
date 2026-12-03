@@ -35,7 +35,7 @@ and FX spot are real public data (sources below).
 
 ```
 uv sync
-uv run pytest                                                   # 38 tests, offline
+uv run pytest                                                   # 39 tests, offline
 uv run python -m rates_fx_desk_analytics.desk 2026-10-15 --prior 2026-10-14
 # -> outputs/2026-10-15/desk_report.md and .xlsx
 uv run python -m rates_fx_desk_analytics.replay 2026-08-19 2026-10-15
@@ -140,26 +140,27 @@ the logic, not real-world accuracy.
 ## Month-end explain (28 Aug to 30 Sep 2026, real market moves)
 
 GBP 5y zero +36bp, USD 5y (proxy) +60bp, GBP/USD −2.2%. Portfolio value
-5.65m → 5.44m USD: carry −80k, GBP rates +229k, USD rates −66k, FX spot −158k,
-new trades −128k, residual 0. Reversing the order of the FX and rates steps
+5.65m → 5.05m USD: carry −80k, GBP rates +229k, USD rates −66k, FX spot −158k,
+new trades −516k, residual 0. The new-trades line is a swaption sold for
+premium (−243k) and an FX forward booked at the model forward on 10 September, which
+had lost 273k by month-end as GBP/USD fell. Reversing the order of the FX and rates steps
 moves 3–7k between them: the cross effect.
 
 ## Desk report (14 to 15 Oct 2026, real market moves)
 
 GBP par quotes fell by up to 5bp and USD (proxy) by up to 9bp, and GBP/USD
-fell 0.15%. Two USD swaps were booked on the day with fixed rates 2bp and 8bp
-away from the model's par rate. The synthetic book is not struck at market,
-so each new trade starts with a value of its own: −13,256 and −93,948 here.
+fell 0.15%. Two USD swaps were booked on the day at the model's par rate, so
+they start at zero value.
 
 | Line (USD) | Predicted from risk | Revalued | Unexplained |
 |---|---|---|---|
-| Carry (revalued) | −3,319 | −3,319 | 0 |
-| GBP rates | −70,008 | −69,816 | 192 |
-| USD rates | 82,960 | 84,583 | 1,623 |
-| FX spot | −31,573 | −31,379 | 194 |
+| Carry (revalued) | −3,370 | −3,370 | 0 |
+| GBP rates | −70,083 | −69,891 | 192 |
+| USD rates | 82,971 | 84,606 | 1,634 |
+| FX spot | −31,476 | −31,282 | 194 |
 | Vols (synthetic, static) | 0 | 0 | 0 |
-| New trades, day-one value | −107,204 | −107,204 | 0 |
-| Total | −129,143 | −127,135 | 2,009 |
+| New trades, day-one value | 0 | 0 | 0 |
+| Total | −21,957 | −19,936 | 2,020 |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/delta-ladder-dark.svg">
@@ -191,15 +192,15 @@ The same run for every pair of consecutive valuation dates from 19 August to
 missing). The window holds no coupons, deliveries or expiries, so no cash
 leaves the book. New trades' day-one value is left out. For the two swaptions
 it is premium (1,758,620 and −134,369), and the model does not carry premium
-cash. The FX forward and the five swaps were booked away from the model's
-forward and par rates, so they start with a value as well (386,824, and a net
-−42,967 across the swaps) with no cash flow behind it.
+cash. The FX forward and the five swaps are booked at the model's forward and
+par rates on their trade dates, rounded to 4 decimals and to 0.1bp, so their
+day-one value is the rounding: at most 709 USD on a day.
 
 | Measure (USD, existing book) | Value |
 |---|---|
-| Sum of absolute daily P&L | 2,493,124 |
-| Sum of absolute daily unexplained | 69,224 (2.8%) |
-| Largest daily unexplained | 6,549 (23 Sep: GBP 5y +15bp, USD 5y +16bp, GBP/USD −0.7%) |
+| Sum of absolute daily P&L | 2,492,852 |
+| Sum of absolute daily unexplained | 69,262 (2.8%) |
+| Largest daily unexplained | 6,556 (23 Sep: GBP 5y +15bp, USD 5y +16bp, GBP/USD −0.7%) |
 | Trade-days over the 1,000 threshold | 68, on 21 of the 38 days |
 
 <picture>

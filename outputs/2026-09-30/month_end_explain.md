@@ -20,8 +20,8 @@ Portfolio value in USD, own model, full revaluation per step. Fictional portfoli
 | usd_rates | -65,701 | -69,719 |
 | fx_spot | -157,584 | -150,548 |
 | vols | 0 | 0 |
-| new_trades | -128,127 | -128,127 |
-| value at T1 | 5,442,547 | 5,442,547 |
+| new_trades | -515,817 | -515,817 |
+| value at T1 | 5,054,857 | 5,054,857 |
 | residual | 0 | 0 |
 
 Steps run in the order shown; `reverse_order` switches FX before rates. The difference between the two columns is the cross effect, which a sequential explain assigns to whichever step comes later.
@@ -53,5 +53,5 @@ Steps run in the order shown; `reverse_order` switches FX before rates. The diff
 | NBM-SWO-003 | SWPTN | existing | 1,700,890 | -30,319 | 0 | -661,672 | 0 | 0 | 0 | 1,008,899 |
 | NBM-XCY-001 | XCCY | existing | 565,953 | 596 | -0 | 0 | -594,834 | 0 | 0 | -28,286 |
 | NBM-XCY-002 | XCCY | existing | -75,483 | 747 | -880 | 0 | 444,777 | 0 | 0 | 369,162 |
-| NBM-FXF-005 | FXFWD | new (2026-09-10) | 0 | 0 | 0 | 0 | 0 | 0 | 114,693 | 114,693 |
+| NBM-FXF-005 | FXFWD | new (2026-09-10) | 0 | 0 | 0 | 0 | 0 | 0 | -272,997 | -272,997 |
 | NBM-SWO-004 | SWPTN | new (2026-09-22) | 0 | 0 | 0 | 0 | 0 | 0 | -242,820 | -242,820 |
