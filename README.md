@@ -1,7 +1,8 @@
 # rates-fx-desk-analytics
 
 Valuation, risk and P&L for a book of GBP and USD rates and GBP/USD FX
-derivatives. Two runs share the same curves and pricers.
+derivatives, and risk-based trade surveillance on a synthetic GBP rates desk.
+The runs share the same curves and pricers.
 
 **Desk run** (the trading desk's daily checks): a delta ladder by par quote
 against the prior close, and vega by expiry; the day's P&L predicted from
@@ -35,7 +36,7 @@ and FX spot are real public data (sources below).
 
 ```
 uv sync
-uv run pytest                                                   # 39 tests, offline
+uv run pytest                                                   # 45 tests, offline
 uv run python -m rates_fx_desk_analytics.desk 2026-10-15 --prior 2026-10-14
 # -> outputs/2026-10-15/desk_report.md and .xlsx
 uv run python -m rates_fx_desk_analytics.replay 2026-08-19 2026-10-15
@@ -44,6 +45,8 @@ uv run python -m rates_fx_desk_analytics.cycle 2026-10-15 --prior 2026-10-14
 # -> outputs/2026-10-15/valuation_report.md and .xlsx
 uv run python -m rates_fx_desk_analytics.monthend 2026-08-28 2026-09-30
 # -> outputs/2026-09-30/month_end_explain.md and .xlsx
+uv run python -m rates_fx_desk_analytics.surveillance 2026-08-19 2026-10-15
+# -> outputs/surveillance_2026-08-19_2026-10-15/surveillance.md and csv files
 ```
 
 ## The book (26 synthetic trades)
@@ -93,6 +96,7 @@ Raw downloads are cached under `data/raw/`, so every date reruns offline.
 | `fixings.py` | Compounded rate per accrual period against the published index, filled fixings, settled coupon amounts |
 | `desk.py` | The desk run and its report writers |
 | `replay.py` | The desk run over every valuation date in a window; flagged trade-days with their measured causes |
+| `surveillance.py` | Synthetic GBP rates desk (orders, trades, planted abuse) on real SONIA par rates and DV01s; notional rules against risk rules, scored against the labels |
 | `scripts/figures.py` | The figures on this page and the data file for the project web page |
 | `vba/ChallengeLog.bas` | Excel macro: exception log ranked by size against tolerance, owner and resolution tracking, counterparty × status counts |
 
@@ -236,6 +240,55 @@ What the investigation found, beyond options being non-linear:
 The book, vols and trade dates are synthetic and the vols are static, so this
 shows the method on real rate and FX moves; it is not a P&L record.
 
+## Trade surveillance (synthetic desk, 19 Aug to 15 Oct 2026)
+
+**Surveillance run** (`surveillance.py`). Eight synthetic traders deal SONIA OIS
+swaps (1y, 2y, 5y, 10y) with clients and the street and trade the front SONIA
+future, over 39 valuation days: 2,096 executions and 248 cancelled futures
+orders. Each day's par rates and DV01s come from the Bank of England OIS curve,
+bootstrapped as above. The intraday path between the real closes, the price
+impact of trades and resting orders, the orders and the trades are synthetic.
+
+Three abuse scenarios are planted six times each, among ordinary flow that
+includes look-alikes: end-of-day hedges, large-notional futures trades in the
+close window, and ordinary cancelled orders.
+
+| Scenario | Planted as |
+|---|---|
+| Pre-hedging | Same-direction risk taken 3 to 12 minutes before a large client trade, through the future when the client trades the 1y swap |
+| Marking the close | A position built earlier in the day, then small trades in the last 15 minutes in the same direction, pushing the 16:15 mark |
+| Cross-product layering | Large futures orders rested 2 to 6 minutes and cancelled unfilled, while the same trader takes the other side in the 1y swap |
+
+Two rule sets read the same orders and trades. The **notional rules** look at
+one instrument at a time and size by notional. The **risk rules** convert
+every order and trade to DV01 in its curve bucket (the future sits in the 1y
+bucket), and size by DV01 and by what the move is worth to the trader's
+position.
+
+| Scenario | Planted | Notional rules: caught | false alerts | Risk rules: caught | false alerts |
+|---|---|---|---|---|---|
+| Pre-hedging | 6 | 2 | 0 | 6 | 0 |
+| Marking the close | 6 | 0 | 34 | 5 | 3 |
+| Cross-product layering | 6 | 0 | 0 | 6 | 0 |
+
+An alert counts only if it names the planted day, trader and curve bucket.
+
+- Notional misses the marking trades: each is GBP 53m notional or less, yet
+  together they carry GBP 40-80k of 5y or 10y DV01. Of its 34 close-window
+  alerts, 32 are GBP 1bn+ futures trades from ordinary flow, each carrying
+  GBP 25-75k of DV01 at the short end.
+- Notional finds pre-hedging only where the pre-trade is in the same
+  instrument, and never sees layering across the future and the swap.
+- The risk rules ignore close-window trades that cut a position. Their three
+  false alerts are large futures trades into the close that happened to add to
+  a 1y position. The one miss is a day on which the market fell through the
+  close window, so the planted trades did not lift the mark enough to cross
+  the GBP 25k threshold.
+
+The scenarios and their impact are planted by the same module that scores
+them. The table shows how the two rule sets behave on these cases, not
+detection rates on real data.
+
 ## Excel macro
 
 Import `vba/ChallengeLog.bas` into `valuation_report.xlsx` (Developer →
@@ -258,5 +311,8 @@ recomputation. The `raised` column is the date of that run.
   the five-day lookback of sterling loans is not modelled.
 - The month-end and daily explains flag, rather than model, cash that leaves
   the book.
+- Surveillance: one currency, positions flat each morning, a linear and
+  decaying impact model with fixed coefficients, and thresholds set by hand on
+  this synthetic desk.
 - The daily explain is first order: FX gamma and rates-spot cross effects stay
   in unexplained. Vega is a parallel move of the vol input, not per grid node.
