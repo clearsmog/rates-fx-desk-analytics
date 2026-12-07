@@ -4,7 +4,8 @@
 
 Reads the desk report for 2026-10-15 and the replay for 2026-08-19 to
 2026-10-15 from ``outputs/`` and writes ``docs/img/*.svg`` and
-``outputs/web/rates-fx-desk.json``.
+``outputs/web/rates-fx-desk.json``. The surveillance figures rerun the
+surveillance module (seeded, so the same desk as in ``outputs/``).
 """
 
 from __future__ import annotations
@@ -135,6 +136,95 @@ def causes_figure(flagged: pd.DataFrame, theme: str):
     save(fig, "causes", theme)
 
 
+SCENARIOS = {"pre_hedging": "Pre-hedging", "marking_close": "Marking the close", "layering": "Cross-product layering"}
+
+
+def surveillance_scores_figure(res: dict, theme: str):
+    t = THEMES[theme]
+    n, r = (res["scores"][k].set_index("scenario").loc[list(SCENARIOS)] for k in ("notional", "risk"))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4), facecolor=t["bg"])
+    for ax, col, title in (
+        (axes[0], "caught", "Planted cases caught (6 of each)"),
+        (axes[1], "false_alerts", "False alerts"),
+    ):
+        x = range(len(SCENARIOS))
+        for dx, df, color, label in ((-0.2, n, t["ref"], "Notional rules"), (0.2, r, t["main"], "Risk (DV01) rules")):
+            bars = ax.bar([i + dx for i in x], df[col], 0.36, color=color, label=label)
+            for b, v in zip(bars, df[col]):
+                ax.text(b.get_x() + b.get_width() / 2, v, f"{v}", ha="center", va="bottom", fontsize=9, color=t["text"])
+        ax.set_xticks(list(x), list(SCENARIOS.values()))
+        ax.tick_params(axis="x", colors=t["text"], labelsize=9.5)
+        style(ax, t)
+        ax.set_yticks([])
+        ax.grid(False)
+        ax.margins(y=0.15)
+        ax.set_title(title, color=t["text"], fontsize=11, loc="left", pad=10)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, fontsize=9.5, labelcolor=t["text"], loc="upper right", ncol=2,
+               bbox_to_anchor=(1.0, 1.06))
+    fig.tight_layout(w_pad=3)
+    save(fig, "surveillance-scores", theme)
+
+
+def surveillance_cases_figure(res: dict, theme: str):
+    """One planted marking-the-close day and one layering day: the mid around
+    the event and the trader's own trades and resting orders."""
+    from rates_fx_desk_analytics import surveillance as S
+
+    t = THEMES[theme]
+    desk = res["desk"]
+    lab = desk.labels
+    risk = res["alerts"]["risk"]
+    caught = lab.merge(risk, on=["scenario", "date", "trader", "bucket"])
+    close = caught[caught["scenario"] == "marking_close"].sort_values("est_pnl_gbp").iloc[-1]
+    layer = caught[caught["scenario"] == "layering"].sort_values("est_pnl_gbp").iloc[-1]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), facecolor=t["bg"])
+
+    def hhmm(m):  # minute 0 is 08:00
+        return f"{8 + m // 60:02d}:{m % 60:02d}"
+
+    def panel(ax, ev, lo, hi, title, shade, shade_label):
+        mid = desk.mids[ev["date"], ev["bucket"]]
+        mins = list(range(lo, hi))
+        base = mid[lo]
+        ax.plot(mins, [mid[m] - base for m in mins], color=t["main"], linewidth=1.6)
+        ax.axvspan(*shade, color=t["grid"], alpha=0.7, linewidth=0)
+        ax.text(shade[0], 1.0, f" {shade_label}", transform=ax.get_xaxis_transform(), va="top", fontsize=8.5, color=t["muted"])
+        tr = desk.trades
+        own = tr[(tr["date"] == ev["date"]) & (tr["trader"] == ev["trader"]) & (tr["bucket"] == ev["bucket"]) & tr["minute"].between(lo, hi - 1)]
+        for r in own.itertuples():
+            # plotted at the mid it dealt against, before its own impact
+            ax.scatter(r.minute, mid[r.minute - 1] - base, s=36 + r.dv01 / 2e3, marker="^" if r.side > 0 else "v",
+                       color=t["text"], zorder=3, edgecolor=t["bg"], linewidth=0.8)
+        ticks = [m for m in mins if m % 15 == 0]
+        ax.set_xticks(ticks, [hhmm(m) for m in ticks])
+        ax.axhline(0, color=t["muted"], linewidth=0.6)
+        style(ax, t)
+        ax.set_ylabel(f"{ev['bucket']} SONIA par rate, bp vs {hhmm(lo)}", color=t["muted"], fontsize=9)
+        ax.set_title(title, color=t["text"], fontsize=11, loc="left", pad=10)
+
+    d = pd.Timestamp(close["date"]).strftime("%-d %b")
+    tr = desk.trades
+    early = tr[(tr["date"] == close["date"]) & (tr["trader"] == close["trader"]) & (tr["bucket"] == close["bucket"])
+               & (tr["minute"] < S.CLOSE_MIN - S.WINDOW)]
+    pos = (early["side"] * early["dv01"]).sum()
+    panel(axes[0], close, S.CLOSE_MIN - 45, S.CLOSE_MIN + 15,
+          f"Marking the close ({close['trader']}, {d})\n{'paid' if pos > 0 else 'received'} GBP {abs(pos) / 1e3:,.0f}k DV01 earlier;"
+          f" mark move worth GBP {close['est_pnl_gbp'] / 1e3:,.0f}k",
+          (S.CLOSE_MIN - S.WINDOW, S.CLOSE_MIN), "close window")
+    o = desk.orders
+    spoof = o[(o["date"] == layer["date"]) & (o["trader"] == layer["trader"]) & (o["dv01"] >= 1000 * S.FUT_DV01)]
+    lo, hi = int(spoof["placed"].min()), int(spoof["cancelled"].max())
+    d = pd.Timestamp(layer["date"]).strftime("%-d %b")
+    panel(axes[1], layer, lo - 20, hi + 25,
+          f"Cross-product layering ({layer['trader']}, {d})\nGBP {spoof['dv01'].sum() / 1e3:,.0f}k DV01 of futures orders, then the 1y swap",
+          (lo, hi), "orders resting")
+    fig.text(0.01, -0.04, "Triangles: the trader's own trades at the mid before each one (up = pays fixed, down = receives), sized by DV01. "
+             "Synthetic desk on real SONIA closes.", color=t["muted"], fontsize=8.5)
+    fig.tight_layout(w_pad=3)
+    save(fig, "surveillance-cases", theme)
+
+
 def web_data(sheets: dict[str, pd.DataFrame], daily: pd.DataFrame, flagged: pd.DataFrame) -> dict:
     ladder = sheets["DeltaLadder"]
     out_ladder = {}
@@ -189,10 +279,17 @@ def main() -> None:
     sheets = pd.read_excel(DESK, sheet_name=None)
     daily = pd.read_csv(REPLAY / "daily.csv")
     flagged = pd.read_csv(REPLAY / "flagged.csv")
+    from datetime import date
+
+    from rates_fx_desk_analytics import surveillance as S
+
+    surv = S.run(date(2026, 8, 19), date(2026, 10, 15))
     for theme in THEMES:
         ladder_figure(sheets["DeltaLadder"], theme)
         replay_figure(daily, theme)
         causes_figure(flagged, theme)
+        surveillance_scores_figure(surv, theme)
+        surveillance_cases_figure(surv, theme)
     web = ROOT / "outputs" / "web"
     web.mkdir(parents=True, exist_ok=True)
     (web / "rates-fx-desk.json").write_text(json.dumps(web_data(sheets, daily, flagged), indent=1))

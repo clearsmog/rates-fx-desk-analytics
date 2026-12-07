@@ -273,6 +273,12 @@ position.
 
 An alert counts only if it names the planted day, trader and curve bucket.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/surveillance-scores-dark.svg">
+  <img src="docs/img/surveillance-scores-light.svg" alt="Planted cases caught and false alerts by scenario, notional rules against risk rules">
+</picture>
+
+
 - Notional misses the marking trades: each is GBP 53m notional or less, yet
   together they carry GBP 40-80k of 5y or 10y DV01. Of its 34 close-window
   alerts, 32 are GBP 1bn+ futures trades from ordinary flow, each carrying
@@ -284,6 +290,18 @@ An alert counts only if it names the planted day, trader and curve bucket.
   a 1y position. The one miss is a day on which the market fell through the
   close window, so the planted trades did not lift the mark enough to cross
   the GBP 25k threshold.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/surveillance-cases-dark.svg">
+  <img src="docs/img/surveillance-cases-light.svg" alt="Two planted cases: small receives into the 16:15 close on a position received earlier, and futures orders resting before a 1y swap fill on the other side">
+</picture>
+
+Left: the 5y rate around the close on a day with a planted marking case. The
+trader received earlier in the day, then receives three more small amounts in
+the last 15 minutes; the fall in the rate through the window is what the
+position earns at the mark. Right: futures orders rest for four minutes and
+push the 1y rate down; the trader pays fixed in the 1y swap against the lower
+rate, and the rate recovers when the orders are cancelled.
 
 The scenarios and their impact are planted by the same module that scores
 them. The table shows how the two rule sets behave on these cases, not
