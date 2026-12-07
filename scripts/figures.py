@@ -136,16 +136,18 @@ def causes_figure(flagged: pd.DataFrame, theme: str):
     save(fig, "causes", theme)
 
 
-SCENARIOS = {"pre_hedging": "Pre-hedging", "marking_close": "Marking the close", "layering": "Cross-product layering"}
+SCENARIOS = {"front_running": "Front-running", "marking_close": "Marking the close", "layering": "Cross-product layering"}
 
 
 def surveillance_scores_figure(res: dict, theme: str):
     t = THEMES[theme]
-    n, r = (res["scores"][k].set_index("scenario").loc[list(SCENARIOS)] for k in ("notional", "risk"))
+    sw = res["sweep"]
+    n, r = (sw[sw["rule"] == k].set_index("scenario").loc[list(SCENARIOS)] for k in ("notional", "risk"))
+    each, seeds = int(n["planted"].iloc[0]), int(n["planted"].iloc[0]) // 6
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.4), facecolor=t["bg"])
     for ax, col, title in (
-        (axes[0], "caught", "Planted cases caught (6 of each)"),
-        (axes[1], "false_alerts", "False alerts"),
+        (axes[0], "caught", f"Planted cases caught ({each} of each, {seeds} simulated desks)"),
+        (axes[1], "false_alerts", f"False alerts ({seeds} simulated desks)"),
     ):
         x = range(len(SCENARIOS))
         for dx, df, color, label in ((-0.2, n, t["ref"], "Notional rules"), (0.2, r, t["main"], "Risk (DV01) rules")):
@@ -193,8 +195,7 @@ def surveillance_cases_figure(res: dict, theme: str):
         tr = desk.trades
         own = tr[(tr["date"] == ev["date"]) & (tr["trader"] == ev["trader"]) & (tr["bucket"] == ev["bucket"]) & tr["minute"].between(lo, hi - 1)]
         for r in own.itertuples():
-            # plotted at the mid it dealt against, before its own impact
-            ax.scatter(r.minute, mid[r.minute - 1] - base, s=36 + r.dv01 / 2e3, marker="^" if r.side > 0 else "v",
+            ax.scatter(r.minute - 1, r.mid_bp - base, s=36 + r.dv01 / 2e3, marker="^" if r.side > 0 else "v",
                        color=t["text"], zorder=3, edgecolor=t["bg"], linewidth=0.8)
         ticks = [m for m in mins if m % 15 == 0]
         ax.set_xticks(ticks, [hhmm(m) for m in ticks])
@@ -213,7 +214,8 @@ def surveillance_cases_figure(res: dict, theme: str):
           f" mark move worth GBP {close['est_pnl_gbp'] / 1e3:,.0f}k",
           (S.CLOSE_MIN - S.WINDOW, S.CLOSE_MIN), "close window")
     o = desk.orders
-    spoof = o[(o["date"] == layer["date"]) & (o["trader"] == layer["trader"]) & (o["dv01"] >= 1000 * S.FUT_DV01)]
+    t0 = lab[(lab["scenario"] == "layering") & (lab["date"] == layer["date"]) & (lab["trader"] == layer["trader"])]["minute"].iloc[0]
+    spoof = o[(o["date"] == layer["date"]) & (o["trader"] == layer["trader"]) & (o["placed"] == t0)]
     lo, hi = int(spoof["placed"].min()), int(spoof["cancelled"].max())
     d = pd.Timestamp(layer["date"]).strftime("%-d %b")
     panel(axes[1], layer, lo - 20, hi + 25,
@@ -283,7 +285,7 @@ def main() -> None:
 
     from rates_fx_desk_analytics import surveillance as S
 
-    surv = S.run(date(2026, 8, 19), date(2026, 10, 15))
+    surv = S.run(date(2026, 8, 19), date(2026, 10, 15), seeds=20)
     for theme in THEMES:
         ladder_figure(sheets["DeltaLadder"], theme)
         replay_figure(daily, theme)

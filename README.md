@@ -36,7 +36,7 @@ and FX spot are real public data (sources below).
 
 ```
 uv sync
-uv run pytest                                                   # 45 tests, offline
+uv run pytest                                                   # 47 tests, offline
 uv run python -m rates_fx_desk_analytics.desk 2026-10-15 --prior 2026-10-14
 # -> outputs/2026-10-15/desk_report.md and .xlsx
 uv run python -m rates_fx_desk_analytics.replay 2026-08-19 2026-10-15
@@ -46,7 +46,7 @@ uv run python -m rates_fx_desk_analytics.cycle 2026-10-15 --prior 2026-10-14
 uv run python -m rates_fx_desk_analytics.monthend 2026-08-28 2026-09-30
 # -> outputs/2026-09-30/month_end_explain.md and .xlsx
 uv run python -m rates_fx_desk_analytics.surveillance 2026-08-19 2026-10-15
-# -> outputs/surveillance_2026-08-19_2026-10-15/surveillance.md and csv files
+# -> outputs/surveillance_2026-08-19_2026-10-15/surveillance.md and csv files (about 20s with the 20-desk sweep)
 ```
 
 ## The book (26 synthetic trades)
@@ -244,68 +244,104 @@ shows the method on real rate and FX moves; it is not a P&L record.
 
 **Surveillance run** (`surveillance.py`). Eight synthetic traders deal SONIA OIS
 swaps (1y, 2y, 5y, 10y) with clients and the street and trade the front SONIA
-future, over 39 valuation days: 2,096 executions and 248 cancelled futures
-orders. Each day's par rates and DV01s come from the Bank of England OIS curve,
-bootstrapped as above. The intraday path between the real closes, the price
-impact of trades and resting orders, the orders and the trades are synthetic.
+future, over the 39 valuation dates of the replay window: 2,104 executions and
+302 cancelled futures orders. Each day's par rates and DV01s come from the
+Bank of England OIS curve, bootstrapped as above. The traders, orders and
+trades are synthetic, and so is the intraday path: noise bridged between the
+real closes, with the impact of street trades and resting orders added on top.
+Client trades are bilateral and do not move the street price.
 
-Three abuse scenarios are planted six times each, among ordinary flow that
-includes look-alikes: end-of-day hedges, large-notional futures trades in the
-close window, and ordinary cancelled orders.
+Three abuse scenarios are planted six times each. Ordinary flow carries
+look-alikes for each: large client trades (26 of 1,204 client trades are GBP
+100k DV01 or more), 19 legitimate pre-hedges priced to the client off the
+market before the hedge, end-of-day hedges that cut a position, large-notional
+futures trades near the close, and large futures orders cancelled for ordinary
+reasons.
 
 | Scenario | Planted as |
 |---|---|
-| Pre-hedging | Same-direction risk taken 3 to 12 minutes before a large client trade, through the future when the client trades the 1y swap |
-| Marking the close | A position built earlier in the day, then small trades in the last 15 minutes in the same direction, pushing the 16:15 mark |
-| Cross-product layering | Large futures orders rested 2 to 6 minutes and cancelled unfilled, while the same trader takes the other side in the 1y swap |
+| Front-running (abusive pre-hedging) | 40-70% of a large client trade's risk taken in the client's direction 3 to 12 minutes before it, through the future when the client trades the 1y swap; the client is then priced off the moved market |
+| Marking the close | A position built earlier in the day, then three or four small trades in the same direction in the last 15 minutes, pushing the 16:15 mark |
+| Cross-product layering | Three to five large futures orders rested together for 2 to 6 minutes and cancelled unfilled, while the same trader pays or receives the other way in the 1y swap |
 
 Two rule sets read the same orders and trades. The **notional rules** look at
 one instrument at a time and size by notional. The **risk rules** convert
-every order and trade to DV01 in its curve bucket (the future sits in the 1y
-bucket), and size by DV01 and by what the move is worth to the trader's
-position.
+every order and trade to DV01 in its curve bucket, and ask what each move is
+worth:
 
-| Scenario | Planted | Notional rules: caught | false alerts | Risk rules: caught | false alerts |
-|---|---|---|---|---|---|
-| Pre-hedging | 6 | 2 | 0 | 6 | 0 |
-| Marking the close | 6 | 0 | 34 | 5 | 3 |
-| Cross-product layering | 6 | 0 | 0 | 6 | 0 |
+- Front-running: street risk in the client's direction, in the same bucket, of
+  at least a quarter of a GBP 100k+ DV01 client trade, in the 15 minutes before
+  it; and the client's price at least GBP 25k worse than the market before the
+  hedge. A pre-hedge whose benefit was passed to the client does not alert.
+- Marking the close: close-window trades that add, net, at least 10% to the
+  position built before 16:00, and a close-window move worth GBP 25k or more to
+  that position after taking out the day's average drift.
+- Layering: GBP 50k+ DV01 of futures orders resting at the same time,
+  cancelled unfilled, with a street fill on the other side in the 1y bucket
+  while they rest. The future sits in the 1y bucket and shares its price path.
 
 An alert counts only if it names the planted day, trader and curve bucket.
+Scores for the default desk (seed 7), and summed over 20 simulated desks on
+the same market days (seeds 1 to 20, 120 planted cases per scenario):
+
+| Scenario | Seed 7, notional: caught / false | Seed 7, risk: caught / false | 20 desks, notional: caught / false | 20 desks, risk: caught / false |
+|---|---|---|---|---|
+| Front-running | 1 / 10 | 6 / 0 | 29 / 118 | 117 / 0 |
+| Marking the close | 0 / 45 | 4 / 2 | 0 / 720 | 75 / 22 |
+| Cross-product layering | 0 / 0 | 6 / 0 | 0 / 5 | 120 / 3 |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/surveillance-scores-dark.svg">
-  <img src="docs/img/surveillance-scores-light.svg" alt="Planted cases caught and false alerts by scenario, notional rules against risk rules">
+  <img src="docs/img/surveillance-scores-light.svg" alt="Planted cases caught and false alerts by scenario over 20 simulated desks, notional rules against risk rules">
 </picture>
 
+On the default desk:
 
-- Notional misses the marking trades: each is GBP 53m notional or less, yet
-  together they carry GBP 40-80k of 5y or 10y DV01. Of its 34 close-window
-  alerts, 32 are GBP 1bn+ futures trades from ordinary flow, each carrying
-  GBP 25-75k of DV01 at the short end.
-- Notional finds pre-hedging only where the pre-trade is in the same
-  instrument, and never sees layering across the future and the swap.
-- The risk rules ignore close-window trades that cut a position. Their three
-  false alerts are large futures trades into the close that happened to add to
-  a 1y position. The one miss is a day on which the market fell through the
-  close window, so the planted trades did not lift the mark enough to cross
-  the GBP 25k threshold.
+- Notional catches one front-running case, a GBP 618m 5y trade pre-hedged in
+  the same swap. It misses three that went through the future and two whose
+  client trades (GBP 263m 10y, 454m 5y) are under its GBP 500m threshold
+  despite carrying about GBP 200k DV01. Its 10 false alerts are legitimate
+  pre-hedges, which it cannot tell apart.
+- Notional misses every marking case: the planted trades are GBP 54m notional
+  or less, GBP 52-62k of 5y or 10y DV01 in total. Of its 45 close-window
+  alerts, 34 are GBP 1bn+ futures trades from ordinary flow and 11 are 1y and
+  2y swaps over GBP 500m: eight end-of-day hedges that cut a position and
+  three client trades.
+- The risk rules miss two marking cases. On 24 Sep the trader paid into the
+  close but the 5y rate fell 0.18bp through the window; on 9 Oct it rose 0.11bp
+  against 0.08bp of drift. In both, the planted trades' own impact of about
+  0.3-0.4bp was offset by noise and other flow. Their two false alerts are
+  ordinary 1y positions whose close-window trades happened to add to them.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/surveillance-cases-dark.svg">
-  <img src="docs/img/surveillance-cases-light.svg" alt="Two planted cases: small receives into the 16:15 close on a position received earlier, and futures orders resting before a 1y swap fill on the other side">
+  <img src="docs/img/surveillance-cases-light.svg" alt="Two planted cases: small pays into the 16:15 close on a position paid earlier, and futures orders resting before a 1y swap fill on the other side">
 </picture>
 
-Left: the 5y rate around the close on a day with a planted marking case. The
-trader received earlier in the day, then receives three more small amounts in
-the last 15 minutes; the fall in the rate through the window is what the
-position earns at the mark. Right: futures orders rest for four minutes and
-push the 1y rate down; the trader pays fixed in the 1y swap against the lower
-rate, and the rate recovers when the orders are cancelled.
+Left: the 5y rate around the close on a planted marking day. The trader paid
+GBP 234k DV01 earlier, then pays three small amounts in the last 15 minutes;
+the window move, net of the day's drift, is worth GBP 86k to the position.
+Right: futures orders rest for three minutes and push the 1y rate down; the
+trader pays fixed in the 1y swap at the lower rate, and the rate recovers when
+the orders are cancelled. Triangles mark the trader's own trades at the price
+they dealt against.
 
-The scenarios and their impact are planted by the same module that scores
-them. The table shows how the two rule sets behave on these cases, not
-detection rates on real data.
+**What the scores rest on.** The same module plants the cases and scores them,
+with the impact model's coefficients and the thresholds set by hand, so the
+table shows how the two rule sets behave on these cases, not detection rates on
+real data. Three choices in particular make the risk rules' job easier than it
+would be on a real desk:
+
+- Front-running alerts on the client's price. Legitimate pre-hedges are priced
+  off the market before the hedge and abusive ones off the moved market, so this
+  test separates them by construction; in practice the reference price comes
+  from RFQ timestamps and disclosures, and is less clean.
+- Planted layering orders are all placed in the same minute and are larger than
+  almost all ordinary orders. Real spoofing is spread over price levels and
+  read through order-to-trade ratios, which this order book, with one price
+  level and no fills, does not have.
+- The trader always takes the genuine swap trade as the aggressor; real
+  layering usually wants a passive fill.
 
 ## Excel macro
 
@@ -330,7 +366,10 @@ recomputation. The `raised` column is the date of that run.
 - The month-end and daily explains flag, rather than model, cash that leaves
   the book.
 - Surveillance: one currency, positions flat each morning, a linear and
-  decaying impact model with fixed coefficients, and thresholds set by hand on
-  this synthetic desk.
+  decaying impact model with fixed coefficients, thresholds set by hand on
+  this synthetic desk, P&L and client cost at mid with no bid/offer, and the
+  front SONIA future (whose risk sits in a three-month period a few months
+  out) mapped to the 1y bucket.
 - The daily explain is first order: FX gamma and rates-spot cross effects stay
-  in unexplained. Vega is a parallel move of the vol input, not per grid node.
+  in the unexplained amount; the desk report measures them as a split of it,
+  not as part of the prediction. Vega is a parallel move of the vol input, not per grid node.

@@ -1,21 +1,19 @@
 scenario,rule,date,trader,bucket,detail,est_pnl_gbp
-pre_hedging,risk,2026-08-19,T4,1y,"122k DV01 ahead of 294k client, 1y",192798.93193471237
-pre_hedging,risk,2026-08-25,T7,2y,"100k DV01 ahead of 171k client, 2y",91584.73934269458
-pre_hedging,risk,2026-09-02,T4,5y,"109k DV01 ahead of 156k client, 5y",77118.22687254648
-pre_hedging,risk,2026-09-03,T3,5y,"83k DV01 ahead of 193k client, 5y",80601.68111574202
-pre_hedging,risk,2026-09-10,T8,2y,"121k DV01 ahead of 282k client, 2y",60096.78675118329
-pre_hedging,risk,2026-09-30,T3,10y,"119k DV01 ahead of 258k client, 10y",149383.74769252646
-marking_close,risk,2026-08-25,T8,1y,"38k DV01 into close on 118k position, 1y",42055.49620943281
-marking_close,risk,2026-09-08,T8,5y,"53k DV01 into close on 183k position, 5y",80138.11124826466
-marking_close,risk,2026-09-22,T3,5y,"64k DV01 into close on 147k position, 5y",75353.97564536272
-marking_close,risk,2026-09-24,T8,5y,"53k DV01 into close on 205k position, 5y",162203.45534327926
-marking_close,risk,2026-10-02,T6,1y,"57k DV01 into close on 59k position, 1y",35961.61197064147
-marking_close,risk,2026-10-06,T6,1y,"56k DV01 into close on 68k position, 1y",26507.175761102197
-marking_close,risk,2026-10-09,T7,10y,"58k DV01 into close on 197k position, 10y",46734.38908063504
-marking_close,risk,2026-10-14,T6,10y,"70k DV01 into close on 215k position, 10y",107587.15434951901
-layering,risk,2026-08-24,T7,1y,"107k DV01 rested and cancelled, opposite fill in OIS 1y",12816.248811788084
-layering,risk,2026-09-09,T8,1y,"165k DV01 rested and cancelled, opposite fill in OIS 1y",20855.1174085455
-layering,risk,2026-09-28,T7,1y,"183k DV01 rested and cancelled, opposite fill in OIS 1y",25689.26393538296
-layering,risk,2026-09-29,T4,1y,"90k DV01 rested and cancelled, opposite fill in OIS 1y",9929.237644521781
-layering,risk,2026-10-02,T6,1y,"145k DV01 rested and cancelled, opposite fill in OIS 1y",29234.46699417285
-layering,risk,2026-10-15,T7,1y,"112k DV01 rested and cancelled, opposite fill in OIS 1y",23120.473336054798
+front_running,risk,2026-08-19,T3,1y,"85k DV01 ahead of 199k client, 1y; client priced 0.61bp worse",120832.82265763282
+front_running,risk,2026-08-25,T4,5y,"117k DV01 ahead of 201k client, 5y; client priced 0.46bp worse",91933.14175910693
+front_running,risk,2026-09-02,T6,1y,"128k DV01 ahead of 201k client, 1y; client priced 0.75bp worse",151356.17929390116
+front_running,risk,2026-09-03,T6,10y,"112k DV01 ahead of 208k client, 10y; client priced 0.58bp worse",120364.55596711223
+front_running,risk,2026-09-10,T7,1y,"144k DV01 ahead of 208k client, 1y; client priced 1.02bp worse",211229.88679341107
+front_running,risk,2026-09-30,T7,5y,"140k DV01 ahead of 269k client, 5y; client priced 0.90bp worse",242953.1617129414
+marking_close,risk,2026-09-08,T5,10y,"58k DV01 into close on 144k payer position, 10y; window +0.51bp, drift +0.15bp",51296.20717213886
+marking_close,risk,2026-09-14,T6,1y,"26k DV01 into close on 91k receiver position, 1y; window -0.52bp, drift +0.09bp",56061.76762993072
+marking_close,risk,2026-09-17,T2,5y,"62k DV01 into close on 173k receiver position, 5y; window -0.39bp, drift -0.01bp",65994.17984219606
+marking_close,risk,2026-09-22,T4,10y,"52k DV01 into close on 182k receiver position, 10y; window -0.19bp, drift +0.10bp",52044.42755368937
+marking_close,risk,2026-09-30,T6,1y,"132k DV01 into close on 43k payer position, 1y; window +0.65bp, drift -0.02bp",29087.86556796275
+marking_close,risk,2026-10-14,T4,5y,"60k DV01 into close on 234k payer position, 5y; window +0.23bp, drift -0.14bp",86042.50764728061
+layering,risk,2026-08-24,T3,1y,"109k DV01 resting minutes 398-402, cancelled; opposite fill in OIS 1y",29202.76833894644
+layering,risk,2026-09-09,T2,1y,"167k DV01 resting minutes 138-144, cancelled; opposite fill in OIS 1y",19323.00734362186
+layering,risk,2026-09-28,T1,1y,"141k DV01 resting minutes 376-381, cancelled; opposite fill in OIS 1y",12549.038959028065
+layering,risk,2026-09-29,T1,1y,"131k DV01 resting minutes 310-313, cancelled; opposite fill in OIS 1y",39891.17328799073
+layering,risk,2026-10-02,T3,1y,"138k DV01 resting minutes 100-106, cancelled; opposite fill in OIS 1y",34300.13701172069
+layering,risk,2026-10-15,T5,1y,"169k DV01 resting minutes 389-393, cancelled; opposite fill in OIS 1y",29477.745733884298
